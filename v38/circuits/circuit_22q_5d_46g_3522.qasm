@@ -1,0 +1,70 @@
+OPENQASM 3.0;
+include "stdgates.inc";
+gate cs _gate_q_0, _gate_q_1 {
+  t _gate_q_0;
+  cx _gate_q_0, _gate_q_1;
+  tdg _gate_q_1;
+  cx _gate_q_0, _gate_q_1;
+  t _gate_q_1;
+}
+gate csx _gate_q_0, _gate_q_1 {
+  h _gate_q_1;
+  cs _gate_q_0, _gate_q_1;
+  h _gate_q_1;
+}
+gate rxx(p0) _gate_q_0, _gate_q_1 {
+  h _gate_q_0;
+  h _gate_q_1;
+  cx _gate_q_0, _gate_q_1;
+  rz(p0) _gate_q_1;
+  cx _gate_q_0, _gate_q_1;
+  h _gate_q_1;
+  h _gate_q_0;
+}
+qubit[22] q;
+t q[6];
+cz q[2], q[7];
+p(3.654286692956582) q[13];
+h q[20];
+sdg q[18];
+x q[0];
+rz(0.9398223495265713) q[6];
+p(1.0918770532112707) q[20];
+ry(2.04914594015943) q[19];
+z q[9];
+y q[2];
+csx q[7], q[17];
+cx q[3], q[5];
+h q[18];
+y q[14];
+p(5.124770761888839) q[8];
+t q[10];
+h q[15];
+t q[5];
+t q[18];
+cx q[19], q[15];
+rz(6.04481574425196) q[5];
+rz(4.725396539698264) q[6];
+tdg q[11];
+p(0.2773609783869722) q[1];
+swap q[6], q[10];
+h q[21];
+tdg q[20];
+z q[17];
+h q[8];
+sdg q[11];
+p(4.154944783963673) q[5];
+t q[20];
+x q[0];
+rxx(3.360183797642572) q[11], q[21];
+sdg q[17];
+s q[12];
+cx q[19], q[5];
+cry(1.1060089142460978) q[17], q[12];
+sx q[9];
+tdg q[20];
+t q[11];
+cry(1.7600141603549717) q[10], q[9];
+t q[13];
+sx q[2];
+tdg q[1];

@@ -1,0 +1,13 @@
+quantum_circuit,num_depth,num_qubits,time_taken
+"OPENQASM 3.0;
+include ""stdgates.inc"";
+qubit[9] q;
+tdg q[1];
+h q[1];
+tdg q[2];
+h q[4];
+tdg q[6];
+tdg q[6];
+y q[7];
+h q[8];
+",2,9,0.0018312931060791016

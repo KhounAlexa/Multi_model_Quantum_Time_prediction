@@ -1,0 +1,9 @@
+current : add geomaric result 79.5% External, qaoa 27.6% in v15 
+
+How about try this use parent not route by execution time route by qubit,depth 
+each child train base on zone 1-10 ,11-20,21-30,31-40
+shallow zone 1-30 
+
+when predict if each zone that it route fail
+first approuch try the shallow (work/not)
+second  try the other zone (work/not)

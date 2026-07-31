@@ -1,0 +1,30 @@
+OPENQASM 3.0;
+include "stdgates.inc";
+gate rxx(p0) _gate_q_0, _gate_q_1 {
+  h _gate_q_0;
+  h _gate_q_1;
+  cx _gate_q_0, _gate_q_1;
+  rz(p0) _gate_q_1;
+  cx _gate_q_0, _gate_q_1;
+  h _gate_q_1;
+  h _gate_q_0;
+}
+qubit[7] q;
+p(5.394265055468868) q[5];
+rxx(5.835285003160807) q[3], q[4];
+ry(3.5505856427712654) q[4];
+x q[4];
+sdg q[3];
+x q[5];
+y q[3];
+rz(3.5609447538613126) q[4];
+s q[6];
+h q[2];
+s q[3];
+rz(0.867943084572046) q[1];
+h q[4];
+ry(2.087599731529023) q[3];
+h q[0];
+h q[4];
+h q[4];
+p(5.901195613952341) q[3];

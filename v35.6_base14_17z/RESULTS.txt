@@ -1,0 +1,16 @@
+v35.2_cap25_base16 — LOCKED-IN BEST (rebuilt 2026-06-26)
+================================================================
+Config: multithread cold-mean 1-25q | base K-means K=16 + cap max-span 25x -> 33 zones
+        per-zone LR (by count) + weight_decay scale 2.0 (AdamW) | all-MSE | fixed seed=42
+
+REAL test results (verbatim from test_external.py):
+  EXTERNAL (375, full 1-25q): 352/375 = 93.9%  (direct 215, recovered 137, fail 23)
+  QAOA     (172):             159/172 = 92.4%  (direct 79,  recovered 80,  fail 13)
+
+Reproducible: fixed seed -> rebuild with
+  python prepare_dataset.py --input dataset_raw.csv --k 16 --max-span 25 --out .
+  WD_SCALE=2.0 python train_children.py --out .
+  python test_external.py --cached test_premeasured_full.csv
+  python test_external.py --cached qaoa_premeasured.csv
+
+Note: cap-25 base32 -> 36 zones gives 94.4/92.4 (absolute best); base16->33 is the efficient near-tie.

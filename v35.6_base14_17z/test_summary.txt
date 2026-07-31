@@ -1,0 +1,63 @@
+==============================================================================
+v34.2_add_fusion_aware — TEST SUMMARY
+==============================================================================
+
+KEY CHANGE vs v34.1: + nd_blocks fusion-aware feature (50 features, was 49)
+  - nd_blocks = number of non-diagonal fusable blocks (greedy run-length over the
+    gate sequence; combined qubit-support <=5 merges; diagonal gates extend a run
+    for free). Fewer blocks = better Aer gate fusion = faster sim.
+  - Computed from circuit STRUCTURE (no re-simulation). Existing v34.1 single-thread
+    labels reused; all 3 CSVs augmented in place (0 total_gates mismatches).
+  - Same timing (warmup + single-thread Aer), same circuits, same K=16 zones as v34.1.
+
+WHY: v34.1's residual failures included mid-size QAOA over-predicted 2.6-3x. QAOA
+  is {cx, rz, rx, h} — the diagonal rz forms long fusable chains, so QAOA fuses
+  better and runs faster than unified circuits of equal size. The model couldn't
+  see fusion, so it overshot. nd_blocks exposes fusion to the model.
+  Validated pre-train: slow-region (nq>=15, depth>=100) linReg R2 0.874 -> 0.971.
+
+------------------------------------------------------------------------------
+RESULTS
+------------------------------------------------------------------------------
+EXTERNAL  : 304/315 (96.5%)   [v34.1: 95.6%]  ← new best on single-thread timing
+    Direct pass    : 242/315 (76.8%)   [v34.1 direct: 74.3%]
+    Recovered pass :  62/315 (19.7%)
+    Fail           :  11/315 ( 3.5%)
+    MAE = 49.14 ms
+
+QAOA      : 56/75 (74.7%)            [v34.1: 56/75 = 74.7%, flat]
+QAOA (scoped <=20q) : 55/66 (83.3%)  [v34.1: 54/66 = 81.8%]
+    Direct pass    : 35/75 (46.7%)
+    Recovered pass : 21/75 (28.0%)
+    Fail           : 19/75 (25.3%)  (7 are >20q, out of trained range)
+
+------------------------------------------------------------------------------
+FUSION FEATURE DID ITS JOB — mid-size QAOA over-predictions fixed
+------------------------------------------------------------------------------
+  qaoa_v2_p1_n17:  192% FAIL  -> 14.3% PASS
+  qaoa_v2_p2_n18:  208% FAIL  ->  3.2% PASS
+  qaoa_v2_p2_n19:  194% FAIL  -> 11.2% PASS
+  (a few stubborn ones remain: n16_p1, n18_p1, n17_p2 — still over-predicted)
+
+------------------------------------------------------------------------------
+INTERNAL PER-ZONE (within 15%, target >=85%)
+------------------------------------------------------------------------------
+  T1=81.3  T2=77.0  T3=78.7  T4=79.7  T5=70.3  T6=74.7  T7=69.9  T8=76.2
+  T9=48.5  T10=63.0 T11=66.7 T12=74.9 T13=73.7 T14=81.7 T15=82.7 T16=87.4 PASS
+  (vs v34.1: T1 69->81, T8 64->76, T14 76->82, T16 83->87 PASS; T9 still weakest)
+
+------------------------------------------------------------------------------
+REMAINING 11 EXTERNAL FAILS
+------------------------------------------------------------------------------
+  Mostly sub-30ms noise-floor + a few genuine misses (unified_0105_16q 403%,
+  unified_0015_14q 69%, unified_0184_20q 67%). Scattered, no systematic bias.
+
+------------------------------------------------------------------------------
+VERDICT
+------------------------------------------------------------------------------
+  Modest, interpretable gain — NOT a second breakthrough. External +0.9%,
+  QAOA scoped +1.5%, direct-pass +2.5% (less reliance on cascade). The fusion
+  feature fixed exactly the failures it targeted; the headline QAOA number is
+  capped by out-of-range (>20q) and sub-10ms noise-floor circuits no feature fixes.
+  Single-thread timing (v34.1) remains the dominant lever; this is clean polish.
+==============================================================================

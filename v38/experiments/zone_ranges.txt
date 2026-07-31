@@ -1,0 +1,3 @@
+T1: 2.022ms – 2.022ms  span=1.0x  count=1
+T2: 6.580ms – 7.215ms  span=1.1x  count=2
+T3: 14.112ms – 36.758ms  span=2.6x  count=2

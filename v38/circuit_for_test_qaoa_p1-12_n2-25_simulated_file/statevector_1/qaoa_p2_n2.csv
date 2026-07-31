@@ -1,0 +1,21 @@
+quantum_circuit,num_depth,num_qubits,time_taken
+"OPENQASM 3.0;
+include ""stdgates.inc"";
+bit[2] c;
+qubit[2] q;
+h q[0];
+h q[1];
+cx q[0], q[1];
+rz(5.3947298351621535) q[1];
+cx q[0], q[1];
+rx(0.29586686425840997) q[0];
+rx(0.29586686425840997) q[1];
+cx q[0], q[1];
+rz(4.381692553882582) q[1];
+cx q[0], q[1];
+rx(3.06500801258003) q[0];
+rx(3.06500801258003) q[1];
+barrier q[0], q[1];
+c[0] = measure q[0];
+c[1] = measure q[1];
+",10,2,0.002053499221801758

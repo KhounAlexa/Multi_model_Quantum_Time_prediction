@@ -1,0 +1,60 @@
+================================================================================
+v35.2_cap25_base16 — FULL TEST SUMMARY
+================================================================================
+Model config:
+  multithread cold-mean timing | 1-25 qubits
+  zoning: K-means base K=16 + cap max-span 25x  ->  33 zones (spans 5.7x - 24.3x)
+  per-zone LR (by count) + weight_decay scale 2.0 (AdamW) | all-MSE | fixed seed=42
+  features: 50 (incl nd_blocks)
+  routing: 3D centroid (log_time, nq, depth) + cascade
+
+All numbers are real, verbatim from test_external.py (--cached). within-15% = pass.
+--------------------------------------------------------------------------------
+TEST SET                        DIRECT       RECOVERED     TOTAL PASS         FAIL
+--------------------------------------------------------------------------------
+External (unified, 1-25q)       215/375      137/375       352/375 (93.9%)    23/375
+QAOA  (original p1-6)            79/172       80/172        159/172 (92.4%)    13/172
+QAOA  p=6 only                  8/24         14/24         22/24   (91.7%)     2/24
+QAOA  p1-12, n2-25              111/288      148/288       259/288 (89.9%)    29/288
+VQE-HEA  p1-12, n2-25           117/288      120/288       237/288 (82.3%)    51/288
+--------------------------------------------------------------------------------
+Notes:
+  - External = in-distribution (unified types). QAOA & VQE = out-of-distribution
+    (model never trained on them) -> these are generalization tests.
+  - QAOA holds ~90-92% across depth (p1-6 and p1-12). VQE-HEA (a brand-new ansatz)
+    = 82.3%, decent for an unseen circuit type.
+  - DIRECT = routed zone predicted within 15%.  RECOVERED = routed zone missed but
+    a cascade zone landed within 15%.  TOTAL PASS = DIRECT + RECOVERED.
+================================================================================
+
+============================================================
+PER-DEPTH (p) BREAKDOWN — n=2-25 each
+============================================================
+
+### QAOA  (overall 259/288 = 89.9%)
+  QAOA p=1  n=2-25   Total pass : 22/24    Fail : 2/24   (92%)
+  QAOA p=2  n=2-25   Total pass : 21/24    Fail : 3/24   (88%)
+  QAOA p=3  n=2-25   Total pass : 22/24    Fail : 2/24   (92%)
+  QAOA p=4  n=2-25   Total pass : 23/24    Fail : 1/24   (96%)
+  QAOA p=5  n=2-25   Total pass : 21/24    Fail : 3/24   (88%)
+  QAOA p=6  n=2-25   Total pass : 22/24    Fail : 2/24   (92%)
+  QAOA p=7  n=2-25   Total pass : 23/24    Fail : 1/24   (96%)
+  QAOA p=8  n=2-25   Total pass : 22/24    Fail : 2/24   (92%)
+  QAOA p=9  n=2-25   Total pass : 21/24    Fail : 3/24   (88%)
+  QAOA p=10 n=2-25   Total pass : 21/24    Fail : 3/24   (88%)
+  QAOA p=11 n=2-25   Total pass : 20/24    Fail : 4/24   (83%)
+  QAOA p=12 n=2-25   Total pass : 21/24    Fail : 3/24   (88%)
+
+### VQE-HEA  (overall 237/288 = 82.3%)
+  VQE-HEA p=1  n=2-25   Total pass : 20/24    Fail : 4/24   (83%)
+  VQE-HEA p=2  n=2-25   Total pass : 21/24    Fail : 3/24   (88%)
+  VQE-HEA p=3  n=2-25   Total pass : 17/24    Fail : 7/24   (71%)
+  VQE-HEA p=4  n=2-25   Total pass : 19/24    Fail : 5/24   (79%)
+  VQE-HEA p=5  n=2-25   Total pass : 21/24    Fail : 3/24   (88%)
+  VQE-HEA p=6  n=2-25   Total pass : 18/24    Fail : 6/24   (75%)
+  VQE-HEA p=7  n=2-25   Total pass : 19/24    Fail : 5/24   (79%)
+  VQE-HEA p=8  n=2-25   Total pass : 20/24    Fail : 4/24   (83%)
+  VQE-HEA p=9  n=2-25   Total pass : 21/24    Fail : 3/24   (88%)
+  VQE-HEA p=10 n=2-25   Total pass : 21/24    Fail : 3/24   (88%)
+  VQE-HEA p=11 n=2-25   Total pass : 20/24    Fail : 4/24   (83%)
+  VQE-HEA p=12 n=2-25   Total pass : 20/24    Fail : 4/24   (83%)

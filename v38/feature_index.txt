@@ -1,0 +1,52 @@
+ 0: ccx
+ 1: cp
+ 2: crx
+ 3: cry
+ 4: crz
+ 5: cswap
+ 6: csx
+ 7: cu
+ 8: cu3
+ 9: cx
+10: cy
+11: cz
+12: h
+13: p
+14: rx
+15: rxx
+16: ry
+17: rz
+18: rzz
+19: s
+20: sdg
+21: swap
+22: sx
+23: sxdg
+24: t
+25: tdg
+26: u
+27: x
+28: y
+29: z
+30: num_qubits
+31: depth
+32: total_gates
+33: n_single_qubit
+34: n_two_qubit
+35: n_three_qubit
+36: n_four_qubit
+37: n_five_qubit
+38: nd_blocks
+39: two_qubit_density
+40: n_unique_pairs
+41: entanglement_width
+42: qubit_degree_max
+43: qubit_degree_avg
+44: qubit_degree_std
+45: diameter
+46: avg_pair_interactions
+47: program_communication
+48: critical_depth
+49: entanglement_ratio
+50: parallelism
+51: liveness

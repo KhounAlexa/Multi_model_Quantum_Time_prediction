@@ -1,0 +1,40 @@
+================================================================================
+v35.6_base14_17z  —  BLIND + CASCADE results
+================================================================================
+Config:
+  data    : multithread cold-mean timing, 1-25 qubits (17,753 circuits)
+  zoning  : K-means base K=14 + cap max-span 25x + min-split 700  ->  17 zones
+  training: per-zone LR (by count) + weight_decay 2.0 (AdamW) | all-MSE
+            | 50 features (incl nd_blocks) | fixed seed=42
+  routing : features-only 2D centroid (blind) OR 3D + cascade (when true time known)
+
+All numbers verbatim from test_external.py (--cached). within = pass.
+--------------------------------------------------------------------------------
+
+BLIND  (production: NO true time -> route by features, predict 1 zone, NO cascade)
+  ┌──────────────────┬───────────┬───────────┐
+  │ test set         │ within 15%│ within 10%│
+  ├──────────────────┼───────────┼───────────┤
+  │ External (375)   │   62.1%   │   49.3%   │
+  │ QAOA p1-12 (288) │   38.2%   │   30.2%   │
+  │ VQE-HEA  (288)   │   45.1%   │   38.5%   │
+  └──────────────────┴───────────┴───────────┘
+
+CASCADE  (true time known -> route 3D + try other zones; @15%)
+  ┌──────────────────┬─────────┬───────────┬──────────────┐
+  │ test set         │ direct  │ recovered │ TOTAL (casc.)│
+  ├──────────────────┼─────────┼───────────┼──────────────┤
+  │ External (375)   │  64.5%  │   19.2%   │    83.7%     │
+  │ QAOA p1-12 (288) │  38.5%  │   36.5%   │    75.0%     │
+  │ VQE-HEA  (288)   │  45.8%  │   36.8%   │    82.6%     │
+  └──────────────────┴─────────┴───────────┴──────────────┘
+--------------------------------------------------------------------------------
+Notes:
+  - BLIND is the real production number (user pastes a circuit, no true time).
+    v35.6 (17 zones) is the BLIND champion on the multithread track:
+      ext 54.7%(33z) -> 56.8%(16z) -> 62.1%(17z);  QAOA 24.3%->38.2%;  VQE 35.8%->45.1%.
+  - CASCADE total is LOWER than v35.2 (33z: 93.9/89.9/82.3) because 17 zones give the
+    cascade fewer zones to retry. Trade-off: fewer zones = better BLIND, worse CASCADE.
+  - direct ~= blind (64.5 vs 62.1 ext): routing costs only ~2% -> the bottleneck is
+    per-zone prediction precision, not routing.
+================================================================================

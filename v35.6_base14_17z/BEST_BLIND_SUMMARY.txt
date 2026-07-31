@@ -1,0 +1,15 @@
+v35.6_base14_17z  — best PRODUCTION (blind) config on the multithread track
+================================================================================
+zoning : base K-means K=14 + cap max-span 25x + min-split 700  ->  17 final zones
+config : per-zone LR + weight_decay(2.0, AdamW) | all-MSE | fixed seed | 50 features
+data   : multithread cold-mean, 1-25 qubits (17,753 circuits)
+
+PRODUCTION numbers (no true time -> no cascade; route by features, predict, 1 zone):
+  BLIND  external: 62.1% @15%
+  DIRECT external (correct-zone routing, no cascade): 64.5%
+  (cascade-total ~90s% but needs the true time -> NOT available in production)
+
+Improvement from zoning investigation (blind @15% external):
+  33-zone (old "best"): 54.7%   ->   16-zone: 56.8%   ->   base14/17-zone: 62.1%   (+7.4)
+Key insight: balance BOTH (a) span <=25x where data is dense AND (b) >=~700 circuits/zone
+(don't thin sparse slow zones). ~17 well-populated zones beats 33 thin or 16 wide.
