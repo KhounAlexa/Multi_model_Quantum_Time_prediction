@@ -1,0 +1,12 @@
+T1: 1.838ms – 13.161ms  span=7.2x  count=4243 -> train 2545 / val 849 / test 849 batchsize 64
+T2: 2.059ms – 17.547ms  span=8.5x  count=3364 -> train 2018 / val 673 / test 673 batchsize 64
+T3: 8.363ms – 41.725ms  span=5.0x  count=2660 -> train 1596 / val 532 / test 532 batchsize 64
+T4: 9.124ms – 43.422ms  span=4.8x  count=3545 -> train 2127 / val 709 / test 709 batchsize 64
+T5: 14.462ms – 34.437ms  span=2.4x  count=796 -> train  477 / val 159 / test 160 batchsize 48
+T6: 28.143ms – 74.525ms  span=2.6x  count=2162 -> train 1297 / val 432 / test 433 batchsize 64
+T7: 61.913ms – 145.665ms  span=2.4x  count=983 -> train  589 / val 197 / test 197 batchsize 48
+
+train: 10,649
+val:    3,551
+test:   3,553
+total: 17,753  ✓ (matches full corpus, no overlaps, nothing missing)

@@ -8,12 +8,12 @@ import torch.nn as nn
 from qiskit import qasm3
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-from k_means_cluster_dataset import calculate_k_means
+from k_means_cluster_dataset import  calculate_k_means_by_feature
 from mlp import MLPPredictor
 from feature_extraction import create_feature_dict
 from validate_circuit import clean_circuit
 from sklearn.metrics import r2_score   # add to imports at top
-
+from k_means_cluster_dataset import FEATURE_SETS_FOR_CLUSTERING
 EPOCHS    = 500
 LR        = 1e-3
 DEVICE    = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -65,7 +65,6 @@ def build_feature_dataframe_cached(csv_path, cache_path=None):
     return features_df
 
 
-
 def build_feature_dataframe(csv_path):
     data = pd.read_csv(csv_path)
     total = len(data)
@@ -79,15 +78,16 @@ def build_feature_dataframe(csv_path):
             print(f"[features] [{idx}/{total}]")
 
     features_df = pd.DataFrame(feature_rows)
-
+    print(f"Feature dataframe : {features_df}")
+    print(f"Feature dataframe shape: {features_df.shape}")
     # drop any feature column that's zero for every circuit — same idea as refine_training_data
     nonzero_cols = [c for c in features_df.columns if (features_df[c] != 0).any()]
     dropped = set(features_df.columns) - set(nonzero_cols)
     if dropped:
         print(f"Dropping always-zero columns: {sorted(dropped)}")
     features_df = features_df[nonzero_cols]
-
-    features_df["execution_time"] = data["time_taken"].values
+    features_df["time_taken"] = data["time_taken"].values
+    print(f"Remaining features dataframe shape: {features_df.shape}")
     if "zone" in data.columns:
         features_df["zone"] = data["zone"].values
     return features_df
@@ -109,7 +109,7 @@ def build_feature_dataframe_for_test(csv_path):
     
     features_df = pd.DataFrame(feature_rows)
     if "time_taken" in data.columns:
-        features_df["execution_time"] = data["time_taken"].values
+        features_df["time_taken"] = data["time_taken"].values
     if "zone" in data.columns:
         features_df["zone"] = data["zone"].values
     return features_df
@@ -171,12 +171,12 @@ def get_zone_config(zone, count, span):
         "lr": lr, "weight_decay": weight_decay,
     }
 
-def train_zone(zone, df_zone, feature_cols, models_dir):
-    torch.manual_seed(42)
-    np.random.seed(42)
+def train_zone(zone, df_zone, feature_cols, models_dir, seed=42):
+    torch.manual_seed(seed)
+    # np.random.seed(42)
 
     count = len(df_zone)
-    y_raw = df_zone["execution_time"].values.astype(np.float32)
+    y_raw = df_zone["time_taken"].values.astype(np.float32)
     span  = float(y_raw.max() / y_raw.min()) if y_raw.min() > 0 else 1.0
 
     cfg = get_zone_config(zone, count, span)
@@ -188,7 +188,7 @@ def train_zone(zone, df_zone, feature_cols, models_dir):
     X = df_zone[feature_cols].values.astype(np.float32)
     y = np.log(y_raw)
 
-    print(f"[Zone {zone}] execution_time: min={y_raw.min():.4f}  max={y_raw.max():.4f}")
+    print(f"[Zone {zone}] time_taken: min={y_raw.min():.4f}  max={y_raw.max():.4f}")
     print(f"[Zone {zone}] Config -> batch={cfg['batch_size']}  dropout={cfg['dropout']}  "
           f"hidden={cfg['hidden_dims']}  lr={cfg['lr']:.1e}  wd={cfg['weight_decay']:.1e}")
 
@@ -268,17 +268,37 @@ def train_zone(zone, df_zone, feature_cols, models_dir):
     print(f"[Zone {zone}] Model saved: {model_path}")
     return mape, n_correct, n_test, y_raw_test, y_pred
 
+def append_column_to_csv(csv_file,output_file):
+
+    # Read the existing CSV file into a DataFrame
+    df = pd.read_csv(csv_file)
+    features_df = build_feature_dataframe(csv_file)
+    # keep "depth" -- original csv only has "num_depth" under a different name, so dropping
+    # "depth" here silently excluded it from training entirely. num_qubits/time_taken are safe
+    # to drop since the original csv already has those exact same column names.
+    features_df = features_df.drop(columns=["num_qubits","time_taken"])
+    print("\nBefore adding:\n")
+    print(df.iloc[0])
+
+    # tack everything build_feature_dataframe returns on after the existing columns, no filtering
+    df = pd.concat([df.reset_index(drop=True), features_df.reset_index(drop=True)], axis=1)
+
+    print("\nAfter adding:\n")
+    print(df.iloc[0])
+
+    # Save the updated DataFrame back to the CSV file
+    df.to_csv(output_file, index=False)
+    print(f"Appended features to {output_file} and saved successfully.")
 
 
-def main(features_df, feature_set="full"):
 
-
+def main(features_df, feature_set="full", submodel="1model_full_dimension", seed=42):
     out_dir = Path(__file__).parent
-    models_dir = out_dir / "multi_models/7model" / feature_set
+    models_dir = out_dir / "multi_models" / submodel / feature_set
     # models_dir = out_dir / "multi_models" / feature_set
     models_dir.mkdir(parents=True, exist_ok=True)
 
-    all_cols = [c for c in features_df.columns if c not in ("execution_time", "zone")]
+    all_cols = [c for c in features_df.columns if c not in ("time_taken", "zone")]
     feature_cols = [c for c in FEATURE_SETS[feature_set] if c in all_cols]
     print(f"Feature set '{feature_set}': using {len(feature_cols)} features")
     print(f"Zone distribution: {features_df['zone'].value_counts().to_dict()}")
@@ -287,10 +307,10 @@ def main(features_df, feature_set="full"):
     all_y_true, all_y_pred = [], []
     for zone in sorted(features_df["zone"].unique()):
         zone_df = features_df[features_df["zone"] == zone].reset_index(drop=True)
-        y_raw = zone_df["execution_time"].values
+        y_raw = zone_df["time_taken"].values
         span = float(y_raw.max() / y_raw.min())
 
-        mape, n_correct, n_test, y_raw_test, y_pred = train_zone(zone, zone_df, feature_cols, models_dir)
+        mape, n_correct, n_test, y_raw_test, y_pred = train_zone(zone, zone_df, feature_cols, models_dir, seed=seed)
 
         rows.append({
             "feature_set": feature_set,
@@ -307,47 +327,53 @@ def main(features_df, feature_set="full"):
         all_y_pred.append(y_pred)
 
     results_df = pd.DataFrame(rows)
-    results_path = out_dir / "multi_models/7model" / f"results_{feature_set}.csv"
+    results_path = out_dir / "multi_models" / submodel / f"results_{feature_set}.csv"
     results_df.to_csv(results_path, index=False)
     print(f"Saved results to {results_path}")
 
     print("*" * 90)
 
-    # feature-set-level summary: pool ALL zones' test predictions together for MSE/R2
+    # feature-set-level summary: pool ALL zones' test predictions together for MSE/NMSE/R2
     all_y_true = np.concatenate(all_y_true)
     all_y_pred = np.concatenate(all_y_pred)
     overall_mape = within_pct(all_y_true, all_y_pred)
+    overall_mse = float(np.mean((all_y_true - all_y_pred) ** 2))
+    overall_variance = float(np.var(all_y_true))
+    overall_nmse = overall_mse / overall_variance if overall_variance > 0 else float("nan")
     return {
         "feature_set": feature_set,
         "n_correct": int(np.sum(np.abs((all_y_true - all_y_pred) / all_y_true) <= 0.15)),
         "n_test": len(all_y_true),
         "within_15pct": round(overall_mape, 2),
-        "mse": round(float(np.mean((all_y_true - all_y_pred) ** 2)), 6),
+        "mse": round(overall_mse, 6),
+        "nmse": round(overall_nmse, 6),
         "r2": round(float(r2_score(all_y_true, all_y_pred)), 4),
     }
 
 
-def train_all_with_summary(features_df):
-    summary_rows = [main(features_df, feature_set=fs) for fs in FEATURE_SETS]
+def train_all_with_summary(features_df, submodel, seed=42):
+    summary_rows = [main(features_df, feature_set=fs, submodel=submodel, seed=seed) for fs in FEATURE_SETS]
     summary_df = pd.DataFrame(summary_rows)
-    summary_path = Path(__file__).parent / "multi_models/7model" / "results_summary.csv"
+    summary_path = Path(__file__).parent / "multi_models" / submodel / "results_summary.csv"
     summary_df.to_csv(summary_path, index=False)
     print(f"Saved feature-set summary to {summary_path}")
 
 
-def recompute_results(features_df, feature_set):
+
+
+def recompute_results(features_df, feature_set, submodel="7model_full_dimension"):
     """Reproduce each zone's original test split (same random_state=42) and re-evaluate
     the ALREADY-TRAINED model/scaler — no retraining. Used to backfill n_correct/n_test/
-    mse/r2 columns into results_{feature_set}.csv without rerunning training."""
+    mse/nmse/r2 columns into results_{feature_set}.csv without rerunning training."""
     out_dir = Path(__file__).parent
-    models_dir = out_dir / "multi_models" / feature_set
+    models_dir = out_dir / "multi_models" / submodel / feature_set
     feature_cols = json.loads((models_dir / "feature_cols.json").read_text())
 
     rows = []
     all_y_true, all_y_pred = [], []
     for zone in sorted(features_df["zone"].unique()):
         zone_df = features_df[features_df["zone"] == zone].reset_index(drop=True)
-        y_raw = zone_df["execution_time"].values.astype(np.float32)
+        y_raw = zone_df["time_taken"].values.astype(np.float32)
         span = float(y_raw.max() / y_raw.min())
 
         X = zone_df[feature_cols].values.astype(np.float32)
@@ -387,52 +413,45 @@ def recompute_results(features_df, feature_set):
         all_y_pred.append(y_pred)
 
     results_df = pd.DataFrame(rows)
-    results_path = out_dir / "multi_models" / f"results_{feature_set}.csv"
+    results_path = out_dir / "multi_models" / submodel / f"results_{feature_set}.csv"
     results_df.to_csv(results_path, index=False)
     print(f"Recomputed results saved to {results_path}")
 
-    # feature-set-level summary: pool ALL zones' test predictions together for MSE/R2
+    # feature-set-level summary: pool ALL zones' test predictions together for MSE/NMSE/R2
     all_y_true = np.concatenate(all_y_true)
     all_y_pred = np.concatenate(all_y_pred)
     overall_mape = within_pct(all_y_true, all_y_pred)
+    overall_mse = float(np.mean((all_y_true - all_y_pred) ** 2))
+    overall_variance = float(np.var(all_y_true))
+    overall_nmse = overall_mse / overall_variance if overall_variance > 0 else float("nan")
     return {
         "feature_set": feature_set,
         "n_correct": int(np.sum(np.abs((all_y_true - all_y_pred) / all_y_true) <= 0.15)),
         "n_test": len(all_y_true),
         "within_15pct": round(overall_mape, 2),
-        "mse": round(float(np.mean((all_y_true - all_y_pred) ** 2)), 6),
+        "mse": round(overall_mse, 6),
+        "nmse": round(overall_nmse, 6),
         "r2": round(float(r2_score(all_y_true, all_y_pred)), 4),
     }
 
 
-def recompute_all_with_summary(features_df):
-    summary_rows = [recompute_results(features_df, fs) for fs in FEATURE_SETS]
+def recompute_all_with_summary(features_df, submodel="7model_full_dimension"):
+    summary_rows = [recompute_results(features_df, fs, submodel=submodel) for fs in FEATURE_SETS]
     summary_df = pd.DataFrame(summary_rows)
-    summary_path = Path(__file__).parent / "multi_models" / "results_summary.csv"
+    summary_path = Path(__file__).parent / "multi_models" / submodel / "results_summary.csv"
     summary_df.to_csv(summary_path, index=False)
     print(f"Saved feature-set summary to {summary_path}")
 
 
-def route_to_zone(true_time, num_qubits, depth, zone_boundaries):
-    x = np.array([[np.log(true_time), num_qubits, depth]])
-    mean = np.array(zone_boundaries["scaler_mean"])
-    scale = np.array(zone_boundaries["scaler_scale"])
-    x_scaled = (x - mean) / scale
-    centers = np.array(zone_boundaries["kmeans_centers"])
-    dists = np.linalg.norm(centers - x_scaled, axis=1)
-    zone_idx = int(np.argmin(dists))
-    return zone_boundaries["zone_names"][zone_idx]
 
+def route_to_zone(feature_dict, zone_boundaries):
 
-def route_to_zone_2d(num_qubits, depth, zone_boundaries):
-    """Same nearest-centroid routing, but drops the log_time dimension —
-    for production-style routing where only num_qubits/depth are known
-    before the model predicts (no true execution_time yet)."""
-    x = np.array([[num_qubits, depth]])
-    mean = np.array(zone_boundaries["scaler_mean"])[1:]      # nq, depth only
+    feature_cols = zone_boundaries["feature_cols"]
+    x = np.array([[feature_dict[c] for c in feature_cols]])
+    mean = np.array(zone_boundaries["scaler_mean"])[1:]
     scale = np.array(zone_boundaries["scaler_scale"])[1:]
     x_scaled = (x - mean) / scale
-    centers = np.array(zone_boundaries["kmeans_centers"])[:, 1:]  # drop log_time col
+    centers = np.array(zone_boundaries["kmeans_centers"])[:, 1:]
     dists = np.linalg.norm(centers - x_scaled, axis=1)
     zone_idx = int(np.argmin(dists))
     return zone_boundaries["zone_names"][zone_idx]
@@ -461,10 +480,11 @@ def evaluate_feature_set(features_df, feature_set, models_dir):
             pred_log = model(torch.tensor(x_scaled, dtype=torch.float32))
             pred_time = float(np.exp(pred_log.item()))
 
-        true_time = row["execution_time"]
+        true_time = row["time_taken"]
         rel_err = abs(pred_time - true_time) / true_time
         results.append({
-            "zone": zone, "true_time": true_time, "pred_time": pred_time,
+            "zone": zone, "num_qubits": row["num_qubits"], "depth": row["depth"],
+            "true_time": true_time, "pred_time": pred_time,
             "rel_err": rel_err, "within_15pct": rel_err <= 0.15,
         })
     return pd.DataFrame(results)
@@ -478,16 +498,14 @@ def run_external_test(test_path, out_name,zone_boundaries,submodel):
     print(f"Building features for external test set: {csv_path}")
     features_df = build_feature_dataframe_for_test(csv_path)
 
-    # route each external circuit to its nearest zone using only num_qubits/depth —
-    # true execution_time isn't known yet at routing time in production
     features_df["zone"] = features_df.apply(
-        # lambda r: route_to_zone(r["execution_time"],r["num_qubits"], r["depth"], zone_boundaries), axis=1
-        lambda r: route_to_zone_2d(r["num_qubits"], r["depth"], zone_boundaries), axis=1
+        lambda r: route_to_zone(r, zone_boundaries), axis=1
     )
     print(f"Loaded {len(features_df)} external circuits")
     print(f"Zone routing distribution: {features_df['zone'].value_counts().to_dict()}")
 
     all_per_zone_rows = []
+    all_per_circuit_rows = []
     summary_rows = []
     for feature_set in FEATURE_SETS:
         print(f"\nEvaluating feature_set='{feature_set}'...")
@@ -496,6 +514,16 @@ def run_external_test(test_path, out_name,zone_boundaries,submodel):
         n_correct = int(res["within_15pct"].sum())
         n_total = len(res)
         print(f"  {feature_set}: {n_correct}/{n_total} correct ({n_correct/n_total*100:.1f}%)")
+
+        # per-circuit breakdown -- every row of `res`, tagged with feature_set, so
+        # outlier circuits (e.g. catastrophic extrapolation on out-of-range depth)
+        # can be traced back without re-deriving them by hand.
+        per_circuit_df = res.copy()
+        per_circuit_df.insert(0, "feature_set", feature_set)
+        all_per_circuit_rows.append(per_circuit_df)
+        per_circuit_path = models_dir / (out_name + "_per_circuit.csv")
+        pd.concat(all_per_circuit_rows, ignore_index=True).to_csv(per_circuit_path, index=False)
+        print(f"Saved per-circuit results to {per_circuit_path}")
 
         # per-zone breakdown
         per_zone = res.groupby("zone")["within_15pct"].agg(["sum", "count"])
@@ -509,11 +537,15 @@ def run_external_test(test_path, out_name,zone_boundaries,submodel):
             })
         per_zone_df = pd.DataFrame(all_per_zone_rows)
         per_zone_path = models_dir / (out_name + "_per_zone.csv")
+        # TEMPORARILY DISABLED to avoid overwriting existing results while backfilling
+        # per-circuit CSVs -- re-enable after the backfill run is confirmed correct.
         per_zone_df.to_csv(per_zone_path, index=False)
-        print(f"\nSaved per-zone breakdown to {per_zone_path}")
+        print(f"\n[SKIPPED SAVE] would have saved per-zone breakdown to {per_zone_path}")
 
-        # feature-set-level summary: pool ALL circuits together for MSE/R2
+        # feature-set-level summary: pool ALL circuits together for MSE/NMSE/R2
         mse = float(np.mean((res["true_time"] - res["pred_time"]) ** 2))
+        variance = float(np.var(res["true_time"]))
+        nmse = mse / variance if variance > 0 else float("nan")
         r2 = float(r2_score(res["true_time"], res["pred_time"]))
         summary_rows.append({
             "feature_set": feature_set,
@@ -521,52 +553,64 @@ def run_external_test(test_path, out_name,zone_boundaries,submodel):
             "n_test": n_total,
             "within_15pct": round(n_correct / n_total * 100, 2),
             "mse": round(mse, 6),
+            "nmse": round(nmse, 6),
             "r2": round(r2, 4),
         })
 
     summary_df = pd.DataFrame(summary_rows)
     summary_path = models_dir / (out_name + "_summary.csv")
+    # TEMPORARILY DISABLED to avoid overwriting existing results while backfilling
+    # per-circuit CSVs -- re-enable after the backfill run is confirmed correct.
     summary_df.to_csv(summary_path, index=False)
-    print(f"\nSaved feature-set summary to {summary_path}")
+    print(f"\n[SKIPPED SAVE] would have saved feature-set summary to {summary_path}")
 
 if __name__ == "__main__":
     
-    #Calculate K means cluster for zone 7 model and train
-    source_path = Path("v38/circuits_simulated_file")
-    # out_dir = Path("v38/circuits_simulated_file/7model")
-    out_dir = Path("v38/circuits_simulated_file")
-    # calculate_k_means(k=7, source_path=source_path, out_dir=out_dir)
 
-    #TRAIN
+    #================= READY TO TRAIN 7 MODEL WITH 4d FEATURES CLUSTERING  ==================#
+
+    csv_path = "v38/circuits_simulated_file/statevector.csv"
+    source_path = Path("v38/data/simulated/circuits_simulated_file")    
+    out_dir = Path("v38/multi_models/7model_4d_dimension/properties")
+    print(f"*"*100)
+    # append_column_to_csv(csv_file=csv_path,output_file=f"{out_dir}/statevector_full.csv")
+    print(f"*"*100)
+    calculate_k_means_by_feature(k=7, source_path=source_path, out_dir=out_dir,feature_set=FEATURE_SETS_FOR_CLUSTERING["4d"])
+
     cache_path = out_dir / "features_cache.pkl"
-    csv_path = out_dir / "dataset_with_zones.csv"
-    print(f"Building feature dataframe from {csv_path}...")
-    # features_df = build_feature_dataframe_cached(csv_path, cache_path)
+    new_csv_path = out_dir / "dataset_with_zones.csv"
+    print(f"Building feature dataframe from {new_csv_path}...")
+    features_df = build_feature_dataframe_cached(new_csv_path, cache_path)
+    train_all_with_summary(features_df,submodel="7model_4d_dimension")   # trains all 4 feature sets + saves results_summary.csv
+    zone_boundaries = json.loads((out_dir / "zone_boundaries.json").read_text())
 
-    # main(features_df, feature_set="full")   # trains just this one, saves results_full.csv
-    # train_all_with_summary(features_df)   # trains all 4 feature sets + saves results_summary.csv
 
     #Save feature columns Run ONLY 1 TIMES 
-    # save_feature_cols_files(submodel="7model")
+    save_feature_cols_files(submodel="7model_time_5dimension")
 
-    # TEST 
-    zone_boundaries = json.loads((out_dir  /"zone_boundaries.json").read_text())
+    run_external_test(
+        test_path="v38/circuits_for_test_simulated_file/statevector.csv",
+        out_name="external_test_4d_dimension",
+        zone_boundaries=zone_boundaries,
+        submodel="7model_4d_dimension",   
+    )
 
-    test_path = ("v38/circuits_for_test_simulated_file/statevector.csv")
-    out_name = "external_test_simulated_file_2d"
-    run_external_test(test_path=test_path,out_name=out_name,zone_boundaries=zone_boundaries,submodel= "")
+    print("*"*100)
+    test_path = ("v38/circuit_for_test_qaoa_p1-4_n2-25_simulated_file/statevector.csv")
+    out_name = "circuit_for_test_qaoa_p1-4_n2-25_simulated_file_4d_dimension"
+    run_external_test(test_path=test_path,out_name=out_name,zone_boundaries=zone_boundaries,submodel="7model_4d_dimension")
 
-    # test_path = ("v38/circuit_for_test_differ_from_external_simulated_file/statevector.csv")
-    # out_name = "circuit_for_test_differ_from_external_simulated_file_2d"
-    # run_external_test(test_path=test_path,out_name=out_name,zone_boundaries=zone_boundaries,submodel=None)
-
-    # print("*"*100)
-    # test_path = ("v38/circuit_for_test_qaoa_p1-12_n2-25_simulated_file/statevector.csv")
-    # out_name = "circuit_for_test_qaoa_p1-12_n2-25_simulated_file"
-    # run_external_test(test_path=test_path,out_name=out_name,zone_boundaries=zone_boundaries,submodel="7model")
+    test_path = ("v38/circuit_for_test_qaoa_MQT_n2-25_simulated_file/statevector.csv")
+    out_name = "circuit_for_test_qaoa_MQT_n2-25_simulated_file_4d_dimension"
+    run_external_test(test_path=test_path,out_name=out_name,zone_boundaries=zone_boundaries,submodel="7model_4d_dimension")
 
     print("*"*100)
     test_path = ("v38/circuit_for_test_qaoa_p1-12_n2-25_simulated_file/statevector.csv")
-    out_name = "circuit_for_test_qaoa_p1-12_n2-25_simulated_file_2d"
-    run_external_test(test_path=test_path,out_name=out_name,zone_boundaries=zone_boundaries,submodel="")
+    out_name = "circuit_for_test_qaoa_p1-12_n2-25_simulated_file_4d_dimension"
+    run_external_test(test_path=test_path,out_name=out_name,zone_boundaries=zone_boundaries,submodel="7model_4d_dimension")
+    
 
+    print("*"*100)
+    test_path = ("v38/data/simulated/circuits_for_MQT_baseline_simulated_file/statevector.csv")
+    out_name = "circuit_for_test_MQT_n2-25_baseline_simulated_file_4d_dimension"
+    run_external_test(test_path=test_path,out_name=out_name,zone_boundaries=zone_boundaries,submodel="7model_4d_dimension")

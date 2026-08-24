@@ -1,0 +1,9 @@
+feature_set,zone,n_correct,n_total,within_15pct
+topo_supermar,T1,11,16,68.75
+topo_supermar,T2,6,13,46.15
+basic_topo,T1,12,16,75.0
+basic_topo,T2,6,13,46.15
+full,T1,13,16,81.25
+full,T2,13,13,100.0
+supermarq,T1,11,16,68.75
+supermarq,T2,10,13,76.92

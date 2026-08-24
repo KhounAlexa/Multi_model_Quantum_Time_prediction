@@ -1,0 +1,5 @@
+feature_set,n_correct,n_test,within_15pct,mse,nmse,r2
+topo_supermar,3540,3553,99.63,1e-06,0.002904,0.9971
+basic_topo,3538,3553,99.58,2e-06,0.003854,0.9961
+full,3544,3553,99.75,1e-06,0.002559,0.9974
+supermarq,3545,3553,99.77,1e-06,0.002581,0.9974

@@ -1,0 +1,17 @@
+test,metric,mean,std,n_seeds
+external,within_15pct,98.62,0.5167,5
+external,mse,0.0,0.0,5
+external,nmse,0.0028,0.0003,5
+external,r2,0.9972,0.0003,5
+qaoa_p1-12,within_15pct,80.4861,27.8616,5
+qaoa_p1-12,mse,0.0002,0.0004,5
+qaoa_p1-12,nmse,0.2009,0.3712,5
+qaoa_p1-12,r2,0.7991,0.3712,5
+qaoa_MQT,within_15pct,45.5172,35.7857,5
+qaoa_MQT,mse,0.0,0.0,5
+qaoa_MQT,nmse,0.1932,0.1878,5
+qaoa_MQT,r2,0.8068,0.1878,5
+baseline_MQT,within_15pct,59.8049,8.0495,5
+baseline_MQT,mse,0.0003,0.0004,5
+baseline_MQT,nmse,0.4046,0.4818,5
+baseline_MQT,r2,0.5954,0.4818,5

@@ -1,8 +1,0 @@
-feature_set,zone,n_circuits,span,n_features,n_correct,n_test,within_15pct,status
-supermarq,T1,4052,7.2,37,809,811,99.75,PASS
-supermarq,T2,1624,5.8,37,323,325,99.38,PASS
-supermarq,T3,2994,5.0,37,596,599,99.5,PASS
-supermarq,T4,3318,5.5,37,664,664,100.0,PASS
-supermarq,T5,2547,6.9,37,508,510,99.61,PASS
-supermarq,T6,827,5.4,37,163,166,98.19,PASS
-supermarq,T7,2391,4.8,37,479,479,100.0,PASS

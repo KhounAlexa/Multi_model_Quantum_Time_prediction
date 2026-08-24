@@ -1,0 +1,8 @@
+feature_set,zone,n_circuits,span,n_features,n_correct,n_test,within_15pct,status
+full,T1,4243,7.2,50,848,849,99.88,PASS
+full,T2,3364,8.5,50,671,673,99.7,PASS
+full,T3,2660,5.0,50,531,532,99.81,PASS
+full,T4,3545,4.8,50,708,709,99.86,PASS
+full,T5,796,2.4,50,158,160,98.75,PASS
+full,T6,2162,2.6,50,432,433,99.77,PASS
+full,T7,983,2.4,50,196,197,99.49,PASS

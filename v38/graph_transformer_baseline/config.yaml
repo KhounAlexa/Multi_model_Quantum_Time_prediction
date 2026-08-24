@@ -1,0 +1,34 @@
+
+parameter_name: full_features
+
+dataset:
+  split_ratio: [0.6, 0.2, 0.2]
+  # split_ratio: [0.8, 0.1, 0.1]
+
+model:
+  name: simple
+  use_graph_features: True
+  use_global_features : True
+  use_gate_type: True
+  use_qubit_index: True
+  use_gate_index: True
+  num_layers: 3
+
+num_epochs: 500
+batch_size: 16
+patience: 100
+
+criterion:
+  name: mse
+
+optimizer:
+  name: adam
+  lr: 5.0e-4
+  weight_decay: 1.0e-4
+
+scheduler:
+  name: constant
+
+pdb: False
+
+device: cpu

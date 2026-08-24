@@ -1,0 +1,8 @@
+feature_set,zone,n_circuits,span,n_features,n_correct,n_test,within_15pct,status
+supermarq,T1,4243,7.2,37,846,849,99.65,PASS
+supermarq,T2,3364,8.5,37,669,673,99.41,PASS
+supermarq,T3,2660,5.0,37,528,532,99.25,PASS
+supermarq,T4,3545,4.8,37,708,709,99.86,PASS
+supermarq,T5,796,2.4,37,160,160,100.0,PASS
+supermarq,T6,2162,2.6,37,431,433,99.54,PASS
+supermarq,T7,983,2.4,37,197,197,100.0,PASS

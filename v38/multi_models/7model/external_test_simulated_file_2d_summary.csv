@@ -1,5 +1,0 @@
-feature_set,n_correct,n_test,within_15pct,mse,r2
-topo_supermar,942,1000,94.2,3e-06,0.9929
-basic_topo,916,1000,91.6,4e-06,0.9904
-full,933,1000,93.3,3e-06,0.9935
-supermarq,923,1000,92.3,6e-06,0.9863

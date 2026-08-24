@@ -1,0 +1,8 @@
+feature_set,zone,n_circuits,span,n_features,n_correct,n_test,within_15pct,status
+topo_supermar,T1,4243,7.2,45,844,849,99.41,PASS
+topo_supermar,T2,3364,8.5,45,671,673,99.7,PASS
+topo_supermar,T3,2660,5.0,45,530,532,99.62,PASS
+topo_supermar,T4,3545,4.8,45,708,709,99.86,PASS
+topo_supermar,T5,796,2.4,45,160,160,100.0,PASS
+topo_supermar,T6,2162,2.6,45,431,433,99.54,PASS
+topo_supermar,T7,983,2.4,45,197,197,100.0,PASS

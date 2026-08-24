@@ -25,4 +25,7 @@ models/
 # OS files
 .DS_Store
 Thumbs.db
-v38/circuits_simulated_file/
+v38/data/raw_circuits
+v38/graph_transformer_baseline/dataset
+v38/multi_models/*/properties/features_cache.pkl
+v38/multi_models/*/properties/dataset_with_zones.csv

@@ -1,0 +1,8 @@
+feature_set,zone,n_circuits,span,n_features,n_correct,n_test,within_15pct,status
+basic_topo,T1,4243,7.2,45,843,849,99.29,PASS
+basic_topo,T2,3364,8.5,45,670,673,99.55,PASS
+basic_topo,T3,2660,5.0,45,531,532,99.81,PASS
+basic_topo,T4,3545,4.8,45,708,709,99.86,PASS
+basic_topo,T5,796,2.4,45,160,160,100.0,PASS
+basic_topo,T6,2162,2.6,45,432,433,99.77,PASS
+basic_topo,T7,983,2.4,45,197,197,100.0,PASS
